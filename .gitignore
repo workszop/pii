@@ -1,0 +1,19 @@
+/models/
+node_modules/
+/tests/e2e/out/
+/.superpowers/
+/vendor/*
+!/vendor/transformers.min.js
+!/vendor/ort/
+/vendor/ort/*
+!/vendor/ort/ort-wasm-simd-threaded.asyncify.mjs
+!/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm
+# local working artifacts
+mockups/
+plans/
+superpowers/
+progress.md
+review*.md
+scratch/
+*.plan.md
+*.draft.*

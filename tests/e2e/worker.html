@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>worker probe</title>
+<pre id="out" data-status="running">running</pre>
+<script type="module">
+import { SAMPLE } from '/js/sample.js';
+
+const out = document.getElementById('out');
+const res = { cores: navigator.hardwareConcurrency, isolated: self.crossOriginIsolated };
+const worker = new Worker('/js/worker.js', { type: 'module' });
+const waiters = [];
+const log = [];
+let cancelSent = false;
+const BIG = Array(10).fill(SAMPLE).join('\n\n');
+worker.onmessage = (e) => {
+  const m = e.data;
+  log.push(m);
+  // cancel test: the newer request goes out right after the first chunk of the older one
+  if (m.type === 'chunk' && m.id === 1 && !cancelSent) {
+    cancelSent = true;
+    worker.postMessage({ type: 'analyze', id: 2, text: SAMPLE });
+  }
+  for (const w of [...waiters]) if (w.test(m)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(m); }
+};
+worker.onerror = (e) => { res.workerError = e.message; finish('error'); };
+const waitFor = (test) => new Promise((resolve) => waiters.push({ test, resolve }));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function finish(status) {
+  out.textContent = JSON.stringify(res, null, 2);
+  out.dataset.status = status;
+}
+
+try {
+  const t = performance.now();
+  worker.postMessage({ type: 'load' });
+  const ready = await waitFor((m) => m.type === 'ready' || m.type === 'error');
+  if (ready.type === 'error') throw new Error(ready.message);
+  res.threads = ready.threads;
+  res.loadMs = Math.round(performance.now() - t);
+
+  worker.postMessage({ type: 'analyze', id: 'a', text: SAMPLE });
+  const r = await waitFor((m) => m.id === 'a' && (m.type === 'result' || m.type === 'error'));
+  if (r.type === 'error') throw new Error(r.message);
+  res.ms = r.ms;
+  res.spans = r.spans.map((s) => ({ ...s, text: SAMPLE.slice(s.start, s.end) }));
+
+  // checks on run 1
+  const fails = [];
+  const check = (ok, msg) => { if (!ok) fails.push(msg); };
+  const sp = res.spans;
+  const has = (label, needle) => sp.some((x) => x.label === label && x.text.includes(needle));
+  for (const n of ['Kowalski', 'Nowak', 'Wiśniewski', 'Zieliński']) check(has('OSOBA', n), 'missing OSOBA ' + n);
+  check(has('PESEL', '85051412345'), 'missing PESEL');
+  check(has('IBAN', 'PL61 1090 1014 0000 0712 1981 2874'), 'missing IBAN');
+  check(has('EMAIL', 'jan.kowalski@example.com'), 'missing EMAIL');
+  check(has('TELEFON', '601 234 567'), 'missing phone 601 234 567');
+  check(has('TELEFON', '61 855 12 34'), 'missing phone 61 855 12 34');
+  const W = /[\p{L}\p{N}]/u;
+  for (const x of sp) {
+    const before = SAMPLE[x.start - 1], first = SAMPLE[x.start], last = SAMPLE[x.end - 1], after = SAMPLE[x.end];
+    if ((before && W.test(before) && W.test(first)) || (after && W.test(after) && W.test(last))) {
+      fails.push('span not on word boundary: ' + x.label + ' ' + x.text);
+    }
+  }
+  check(r.ms < 5000, 'ms ' + r.ms + ' not under 5000');
+  res.knownMiss = sp.some((x) => x.label === 'OSOBA' && x.text.includes('Lewandowsk')) ? [] : ['Lewandowsk'];
+
+  // second run: a newer analyze must cancel the older one
+  log.length = 0;
+  worker.postMessage({ type: 'analyze', id: 1, text: BIG });
+  await waitFor((m) => m.id === 2 && (m.type === 'result' || m.type === 'error'));
+  await sleep(1500);
+  const c1 = log.filter((m) => m.type === 'chunk' && m.id === 1);
+  const total1 = c1.length ? c1[0].total : 0;
+  res.cancel = {
+    id1Chunks: c1.length,
+    id1Total: total1,
+    id1Results: log.filter((m) => m.type === 'result' && m.id === 1).length,
+    results: log.filter((m) => m.type === 'result').map((m) => m.id),
+    errors: log.filter((m) => m.type === 'error').length,
+  };
+  check(res.cancel.id1Chunks >= 1, 'cancel: no chunk for id 1');
+  check(res.cancel.id1Chunks < total1, 'cancel: id 1 was not stopped early');
+  check(res.cancel.id1Results === 0, 'cancel: id 1 produced a result');
+  check(res.cancel.results.length === 1 && res.cancel.results[0] === 2, 'cancel: results are not exactly [2]');
+  check(res.cancel.errors === 0, 'cancel: error message seen');
+  res.failures = fails;
+  finish(fails.length ? 'error' : 'done');
+} catch (e) {
+  res.error = String((e && e.stack) || e);
+  finish('error');
+}
+</script>
