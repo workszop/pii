@@ -411,7 +411,7 @@ textarea.pane-text { display: block; width: 100%; resize: vertical; }
 .pop-btns .sw { width: 14px; height: 14px; }
 
 /* ─── Responsive ─── */
-@media (max-width: 1100px) { .edu-app-title { font-size: 22px; margin-left: 6px; padding-left: 12px; } .edu-logo { width: 48px; height: 48px; }
+@media (max-width: 1400px) { .edu-app-title { font-size: 24px; margin-left: 6px; padding-left: 12px; } .edu-logo { width: 48px; height: 48px; }
   .edu-seg button { padding: 7px 12px; } .edu-header .btn-ghost { padding: 8px 14px; } .edu-header-inner { gap: 10px; } }
 @media (max-width: 899px) { .edu-header { position: static; } .edu-app-title { flex: 1 1 100%; order: 3; margin-left: 0; padding-left: 0; border-left: none; } .mode { order: 4; flex-wrap: wrap; max-width: 100%; } #new-session { order: 5; } }
 @media (max-width: 899px) {
