@@ -1,6 +1,6 @@
 # Filtr danych osobowych
 
-Aplikacja w przeglądarce, która przed wysłaniem tekstu do ChatGPT lub Claude ukrywa dane osobowe, a potem wstawia je z powrotem do odpowiedzi modelu.
+Aplikacja w przeglądarce, która przed wysłaniem tekstu do czata ukrywa dane osobowe, a potem wstawia je z powrotem do odpowiedzi modelu.
 
 1. Wklejasz tekst. Dane osobowe wykrywają reguły z sumami kontrolnymi (PESEL, NIP, REGON, IBAN, dowód, karta), lista imion i model PIItier działający lokalnie w przeglądarce.
 2. Dostajesz wersję bezpieczną: dane zastąpione znacznikami (przełącznik „Znaczniki”, np. `[OSOBA_1]`) albo wymyślonymi, ale realistycznymi danymi (przełącznik „Fikcyjne dane”).
