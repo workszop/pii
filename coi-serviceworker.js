@@ -26,6 +26,12 @@ if (typeof window === 'undefined') {
         if (r.cache === "only-if-cached" && r.mode !== "same-origin") {
             return;
         }
+        // Local change: leave cross-origin requests (the model download from Hugging Face) to the browser.
+        // They are CORS fetches, which cross-origin isolation already allows, and piping a 310 MB body
+        // through the service worker made Firefox abort the download.
+        if (new URL(r.url).origin !== self.location.origin) {
+            return;
+        }
 
         const request = (coepCredentialless && r.mode === "no-cors")
             ? new Request(r, {
